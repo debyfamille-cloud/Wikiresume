@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WikiRésumé</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #121212;
+      color: #e0e0e0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 40px 16px;
+    }
+    .container { width: 100%; max-width: 640px; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    header svg { width: 44px; height: 44px; }
+    h1 { margin: 0; font-size: 2.2rem; color: #f5c518; }
+    form { display: flex; gap: 8px; }
+    input {
+      flex: 1;
+      padding: 14px;
+      font-size: 1rem;
+      border: 1px solid #333;
+      border-radius: 10px;
+      background: #1e1e1e;
+      color: #fff;
+      outline: none;
+    }
+    input:focus { border-color: #f5c518; }
+    button {
+      padding: 14px 18px;
+      font-size: 1rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      background: #f5c518;
+      color: #121212;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.97); }
+    #resultat {
+      margin-top: 24px;
+      padding: 20px;
+      background: #1e1e1e;
+      border-radius: 14px;
+      display: none;
+      line-height: 1.6;
+    }
+    #resultat h2 { margin-top: 0; color: #f5c518; }
+    #resultat img {
+      max-width: 100%;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+    #resultat a { color: #f5c518; }
+    .message { color: #aaa; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <!-- Icône ampoule -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="#f5c518" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18h6"/>
+        <path d="M10 21h4"/>
+        <path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>
+        <path d="M12 7v3l1.5 1.5"/>
+      </svg>
+      <h1>WikiRésumé</h1>
+    </header>
+
+    <form id="formulaire">
+      <input type="text" id="recherche" placeholder="Tape un sujet..." autocomplete="off">
+      <button type="submit">Chercher</button>
+    </form>
+
+    <div id="resultat"></div>
+  </div>
+
+  <script>
+    const formulaire = document.getElementById("formulaire");
+    const champ = document.getElementById("recherche");
+    const resultat = document.getElementById("resultat");
+
+    formulaire.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const sujet = champ.value.trim();
+      if (!sujet) return;
+
+      resultat.style.display = "block";
+      resultat.innerHTML = '<p class="message">Recherche en cours...</p>';
+
+      try {
+        // 1. Trouver le bon article
+        const rep1 = await fetch(
+          "https://fr.wikipedia.org/w/api.php?action=opensearch&limit=1&format=json&origin=*&search=" +
+          encodeURIComponent(sujet)
+        );
+        const data1 = await rep1.json();
+        const titre = data1[1][0];
+
+        if (!titre) {
+          resultat.innerHTML = '<p class="message">Aucun article trouvé 😕</p>';
+          return;
+        }
+
+        // 2. Récupérer le résumé
+        const rep2 = await fetch(
+          "https://fr.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(titre)
+        );
+        const data2 = await rep2.json();
+
+        let html = "";
+        if (data2.thumbnail) {
+          html += `<img src="${data2.thumbnail.source}" alt="">`;
+        }
+        html += `<h2>${data2.title}</h2>`;
+        html += `<p>${data2.extract || "Pas de résumé disponible."}</p>`;
+        if (data2.content_urls) {
+          html += `<a href="${data2.content_urls.mobile.page}" target="_blank">Lire l'article complet →</a>`;
+        }
+        resultat.innerHTML = html;
+      } catch (err) {
+        resultat.innerHTML = '<p class="message">Erreur de connexion, réessaie.</p>';
+      }
+    });
+  </script>
+</body>
+</html>
