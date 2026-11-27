@@ -49,6 +49,14 @@
       cursor: pointer;
     }
     button:active { transform: scale(0.97); }
+    .choix {
+      display: block;
+      width: 100%;
+      margin-bottom: 8px;
+      background: #2a2a2a;
+      color: #f5c518;
+      text-align: left;
+    }
     #resultat {
       margin-top: 24px;
       padding: 20px;
@@ -93,6 +101,7 @@
     const champ = document.getElementById("recherche");
     const resultat = document.getElementById("resultat");
 
+    // 1. Chercher et afficher 5 propositions
     formulaire.addEventListener("submit", async (e) => {
       e.preventDefault();
       const sujet = champ.value.trim();
@@ -102,20 +111,36 @@
       resultat.innerHTML = '<p class="message">Recherche en cours...</p>';
 
       try {
-        // 1. Trouver le bon article
         const rep1 = await fetch(
           "https://fr.wikipedia.org/w/api.php?action=opensearch&limit=5&format=json&origin=*&search=" +
           encodeURIComponent(sujet)
         );
         const data1 = await rep1.json();
-        const titre = data1[1][1];
+        const titres = data1[1];
 
-        if (!titre) {
+        if (titres.length === 0) {
           resultat.innerHTML = '<p class="message">Aucun article trouvé 😕</p>';
           return;
         }
 
-        // 2. Récupérer le résumé
+        let liste = '<p class="message">Choisis un article :</p>';
+        titres.forEach((t) => {
+          liste += `<button class="choix" data-titre="${t}">${t}</button>`;
+        });
+        resultat.innerHTML = liste;
+
+        document.querySelectorAll(".choix").forEach((b) => {
+          b.addEventListener("click", () => afficherResume(b.dataset.titre));
+        });
+      } catch (err) {
+        resultat.innerHTML = '<p class="message">Erreur de connexion, réessaie.</p>';
+      }
+    });
+
+    // 2. Afficher le résumé de l'article choisi
+    async function afficherResume(titre) {
+      resultat.innerHTML = '<p class="message">Chargement...</p>';
+      try {
         const rep2 = await fetch(
           "https://fr.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(titre)
         );
@@ -134,7 +159,7 @@
       } catch (err) {
         resultat.innerHTML = '<p class="message">Erreur de connexion, réessaie.</p>';
       }
-    });
+    }
   </script>
 </body>
 </html>
