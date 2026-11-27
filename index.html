@@ -104,11 +104,11 @@
       try {
         // 1. Trouver le bon article
         const rep1 = await fetch(
-          "https://fr.wikipedia.org/w/api.php?action=opensearch&limit=1&format=json&origin=*&search=" +
+          "https://fr.wikipedia.org/w/api.php?action=opensearch&limit=5&format=json&origin=*&search=" +
           encodeURIComponent(sujet)
         );
         const data1 = await rep1.json();
-        const titre = data1[1][0];
+        const titre = data1[1][1];
 
         if (!titre) {
           resultat.innerHTML = '<p class="message">Aucun article trouvé 😕</p>';
