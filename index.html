@@ -26,6 +26,18 @@
     }
     header svg { width: 44px; height: 44px; }
     h1 { margin: 0; font-size: 2.2rem; color: #f5c518; }
+    .options { display: flex; gap: 8px; margin-bottom: 8px; }
+    select {
+      flex: 1;
+      padding: 12px;
+      font-size: 1rem;
+      border: 1px solid #333;
+      border-radius: 10px;
+      background: #1e1e1e;
+      color: #fff;
+      outline: none;
+    }
+    select:focus { border-color: #f5c518; }
     form { display: flex; gap: 8px; }
     input {
       flex: 1;
@@ -88,6 +100,21 @@
       <h1>WikiRésumé</h1>
     </header>
 
+    <!-- Choix de la langue et du type de wiki -->
+    <div class="options">
+      <select id="langue">
+        <option value="fr">🇫🇷 Français</option>
+        <option value="en">🇬🇧 English</option>
+        <option value="es">🇪🇸 Español</option>
+      </select>
+      <select id="type">
+        <option value="wikipedia">Wikipédia</option>
+        <option value="wiktionary">Wiktionnaire</option>
+        <option value="wikivoyage">Wikivoyage</option>
+        <option value="wikiquote">Wikiquote</option>
+      </select>
+    </div>
+
     <form id="formulaire">
       <input type="text" id="recherche" placeholder="Tape un sujet..." autocomplete="off">
       <button type="submit">Chercher</button>
@@ -100,6 +127,11 @@
     const formulaire = document.getElementById("formulaire");
     const champ = document.getElementById("recherche");
     const resultat = document.getElementById("resultat");
+    const choixLangue = document.getElementById("langue");
+    const choixType = document.getElementById("type");
+
+    // Adresse du wiki choisi, par exemple https://en.wikipedia.org
+    let adresseWiki = "";
 
     // 1. Chercher et afficher 5 propositions
     formulaire.addEventListener("submit", async (e) => {
@@ -107,12 +139,14 @@
       const sujet = champ.value.trim();
       if (!sujet) return;
 
+      adresseWiki = "https://" + choixLangue.value + "." + choixType.value + ".org";
+
       resultat.style.display = "block";
       resultat.innerHTML = '<p class="message">Recherche en cours...</p>';
 
       try {
         const rep1 = await fetch(
-          "https://fr.wikipedia.org/w/api.php?action=opensearch&limit=5&format=json&origin=*&search=" +
+          adresseWiki + "/w/api.php?action=opensearch&limit=5&format=json&origin=*&search=" +
           encodeURIComponent(sujet)
         );
         const data1 = await rep1.json();
@@ -142,7 +176,7 @@
       resultat.innerHTML = '<p class="message">Chargement...</p>';
       try {
         const rep2 = await fetch(
-          "https://fr.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(titre)
+          adresseWiki + "/api/rest_v1/page/summary/" + encodeURIComponent(titre)
         );
         const data2 = await rep2.json();
 
